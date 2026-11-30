@@ -146,7 +146,7 @@ textarea.ans{width:100%;min-height:110px;border:1px solid var(--line);border-rad
 .chip.on{border-color:var(--accent);background:var(--soft);color:var(--accent);font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .gi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px}
-.gi img{width:100%;height:150px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:4px;display:block;cursor:zoom-in}
+.gi img{width:100%;height:auto;max-height:150px;object-fit:cover;object-position:left top;border:1px solid var(--line);border-radius:4px;display:block;cursor:zoom-in}
 .gi .h{display:flex;justify-content:space-between;font-size:12.5px;padding:2px 2px 6px;gap:6px}
 .bottombar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:8px;align-items:center;justify-content:flex-end;z-index:20;flex-wrap:wrap}
 .bottombar .info{flex:1;font-size:14px}
@@ -170,7 +170,7 @@ textarea.ans{width:100%;min-height:110px;border:1px solid var(--line);border-rad
 .qcard{border:2.5px solid var(--line);border-radius:10px;padding:6px;cursor:pointer;background:var(--surface);user-select:none}
 .qcard .no{font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:2px 2px 6px}
 .qcard .mk{font-size:13px;font-weight:700;padding:1px 8px;border-radius:9px}
-.qcard img{width:100%;height:160px;object-fit:cover;object-position:top;display:block;border-radius:4px;border:1px solid var(--line)}
+.qcard img{width:100%;height:auto;max-height:160px;object-fit:cover;object-position:left top;display:block;border-radius:4px;border:1px solid var(--line)}
 .qcard.X{border-color:var(--red);background:var(--surface)5f5}.qcard.X .mk{background:var(--red);color:#fff}
 .qcard.P{border-color:var(--amber);background:var(--surface)af0}.qcard.P .mk{background:var(--amber);color:#fff}
 .notebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
@@ -928,8 +928,11 @@ function pickMarks(){ // 번호가 1씩 늘어나는 가장 긴 줄만 진짜 �
 const NOT_Q=/확인\s*사항|답안지의\s*해당란|답안지에|수고\s*하셨습니다|문제가\s*끝났습니다|다음\s*(장|면)에\s*계속|OMR|answer\s*sheet/i;
 function isNotice(bx){ const tx=(T.pages[bx.p].canvas._texts||[]).filter(t=>t.x>=bx.x0&&t.x<=bx.x1&&t.y>=bx.y0&&t.y<=bx.y1+4).map(t=>t.s).join('');
   return tx.length>0 && tx.length<250 && NOT_Q.test(tx); }
+function lowInk(b){ // 거의 빈 조각(선 끄트머리 등)은 버려요
+  const cv=T.pages[b.p].canvas, w=Math.round(b.x1-b.x0), h=Math.round(b.y1-b.y0); if(w<2||h<2) return true;
+  const d=cv.getContext('2d').getImageData(Math.round(b.x0),Math.round(b.y0),w,h).data; let n=0; for(let i=0;i<d.length;i+=16) if(d[i]<160) n++; return n*4/(w*h)<.005; }
 function autoAll(){ T.boxes=[]; T.sel=-1; const mk=pickMarks(); if(mk.length) $('#tStart').value=mk[0].no;
-  T.pages.forEach((pg,i)=>T.boxes.push(...autoSegment(pg.canvas,i,mk.filter(k=>k.p===i),mk.length>0).filter(b=>b.no!=null||!isNotice(b)))); renderT();
+  T.pages.forEach((pg,i)=>T.boxes.push(...autoSegment(pg.canvas,i,mk.filter(k=>k.p===i),mk.length>0).filter(b=>b.no!=null||(!isNotice(b)&&!(b.cont&&lowInk(b)))))); renderT();
   if(mk.length) toast(`문항 번호 ${mk[0].no}~${mk.at(-1).no}번을 글자로 찾아서 나눴어요`); }
 $('#tAuto').onclick=autoAll;
 $('#tDel').onclick=()=>{ if(T.sel>=0){ T.boxes.splice(T.sel,1); T.sel=-1; renderT(); } };
